@@ -1,0 +1,18 @@
+[task]
+id = "task-03"
+sprint_id = "mlflow-sprint-001"
+title = "Add plugin discovery via entry points"
+depends_on = ["task-02"]
+difficulty = "medium"
+
+[task.context]
+required_artifacts = ["task-02/mlflow/plugins/registry.py"]
+
+[task.validation]
+test_command = "pytest tests/test_plugin_discovery.py -v"
+pass_threshold = 1.0
+
+[task.scoring]
+architecture_weight = 0.4
+test_quality_weight = 0.3
+code_style_weight = 0.3

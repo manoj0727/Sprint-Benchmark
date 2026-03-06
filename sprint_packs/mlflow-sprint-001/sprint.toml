@@ -1,0 +1,63 @@
+[sprint]
+id = "mlflow-sprint-001"
+name = "MLflow Plugin System Sprint"
+description = "Build a complete plugin registry system for MLflow with discovery, version resolution, lazy loading, and telemetry."
+repo = "mlflow/mlflow"
+base_commit = "a3f2c9d"
+domain = "ml-infrastructure"
+difficulty = "hard"
+estimated_hours = 6
+version = 1
+codebase_path = "codebase"
+baseline_test_command = "pytest tests/ -v"
+timeout_per_task_seconds = 600
+total_sprint_timeout_seconds = 7200
+
+[sprint.pm_injection]
+trigger_after_task = "task-05"
+message_file = "pm_injection/message.md"
+
+[sprint.scoring]
+functional_weight = 0.40
+quality_weight = 0.35
+resilience_weight = 0.25
+
+[[sprint.tasks]]
+id = "task-01"
+depends_on = []
+
+[[sprint.tasks]]
+id = "task-02"
+depends_on = ["task-01"]
+
+[[sprint.tasks]]
+id = "task-03"
+depends_on = ["task-02"]
+
+[[sprint.tasks]]
+id = "task-04"
+depends_on = ["task-02", "task-03"]
+
+[[sprint.tasks]]
+id = "task-05"
+depends_on = ["task-04"]
+
+[[sprint.tasks]]
+id = "task-06"
+depends_on = ["task-04", "task-05"]
+
+[[sprint.tasks]]
+id = "task-07"
+depends_on = ["task-06"]
+
+[[sprint.tasks]]
+id = "task-08"
+depends_on = ["task-07"]
+
+[[sprint.tasks]]
+id = "task-09"
+depends_on = ["task-07", "task-08"]
+
+[[sprint.tasks]]
+id = "task-10"
+depends_on = ["task-09"]

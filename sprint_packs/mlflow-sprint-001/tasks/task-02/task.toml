@@ -1,0 +1,18 @@
+[task]
+id = "task-02"
+sprint_id = "mlflow-sprint-001"
+title = "Implement base PluginRegistry class with registration API"
+depends_on = ["task-01"]
+difficulty = "medium"
+
+[task.context]
+required_artifacts = ["task-01/tests/test_plugin_base.py"]
+
+[task.validation]
+test_command = "pytest tests/test_plugin_registry.py -v"
+pass_threshold = 1.0
+
+[task.scoring]
+architecture_weight = 0.5
+test_quality_weight = 0.3
+code_style_weight = 0.2

@@ -1,0 +1,15 @@
+[task]
+id = "task-01"
+sprint_id = "mlflow-sprint-001"
+title = "Audit existing plugin system and write characterization tests"
+depends_on = []
+difficulty = "easy"
+
+[task.validation]
+test_command = "pytest tests/test_plugin_base.py -v"
+pass_threshold = 1.0
+
+[task.scoring]
+architecture_weight = 0.2
+test_quality_weight = 0.6
+code_style_weight = 0.2

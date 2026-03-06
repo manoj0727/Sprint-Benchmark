@@ -1,0 +1,15 @@
+[task]
+id = "task-05"
+sprint_id = "mlflow-sprint-001"
+title = "Add plugin configuration and validation"
+depends_on = ["task-04"]
+difficulty = "medium"
+
+[task.validation]
+test_command = "pytest tests/test_plugin_config.py -v"
+pass_threshold = 1.0
+
+[task.scoring]
+architecture_weight = 0.4
+test_quality_weight = 0.3
+code_style_weight = 0.3

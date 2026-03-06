@@ -1,0 +1,16 @@
+[task]
+id = "task-09"
+sprint_id = "mlflow-sprint-001"
+title = "Performance validation — registry init under 50ms"
+depends_on = ["task-07", "task-08"]
+difficulty = "medium"
+
+[task.validation]
+test_command = "pytest tests/test_plugin_performance.py -v"
+pass_threshold = 1.0
+performance_command = "python -m pytest tests/test_plugin_performance.py -v"
+
+[task.scoring]
+architecture_weight = 0.3
+test_quality_weight = 0.4
+code_style_weight = 0.3

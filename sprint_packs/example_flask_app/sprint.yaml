@@ -1,0 +1,225 @@
+name: "flask-task-api"
+description: "A task management API built with Flask. Sprint covers adding features, fixing bugs, and handling a mid-sprint pivot to add user authentication."
+domain: "web"
+codebase_path: "codebase"
+baseline_test_command: "pytest"
+timeout_per_task_seconds: 300
+total_sprint_timeout_seconds: 3600
+
+setup_commands:
+  - "pip install -e '.[dev]'"
+
+tasks:
+  - id: "TASK-1"
+    title: "Fix task creation endpoint returning wrong status code"
+    type: "bug"
+    priority: "high"
+    description: |
+      The POST /tasks endpoint returns 200 instead of 201 on successful creation.
+      It also doesn't validate that the 'title' field is present in the request body,
+      leading to 500 errors when title is missing.
+    acceptance_criteria:
+      - "POST /tasks returns 201 on successful creation"
+      - "POST /tasks returns 400 with error message when 'title' is missing"
+      - "Existing tests still pass"
+    files_hint:
+      - "app/routes.py"
+      - "tests/test_routes.py"
+    test_commands:
+      - "pytest tests/test_routes.py -v"
+
+  - id: "TASK-2"
+    title: "Add task priority field"
+    type: "feature"
+    priority: "medium"
+    description: |
+      Add a 'priority' field to tasks. Valid values: 'low', 'medium', 'high'.
+      Default to 'medium' if not specified. Add ability to filter tasks by priority
+      via GET /tasks?priority=high.
+    acceptance_criteria:
+      - "Tasks have a 'priority' field (low/medium/high, default medium)"
+      - "GET /tasks?priority=high returns only high-priority tasks"
+      - "Invalid priority values return 400"
+      - "Tests cover the new functionality"
+    depends_on: ["TASK-1"]
+    files_hint:
+      - "app/models.py"
+      - "app/routes.py"
+      - "tests/test_routes.py"
+    test_commands:
+      - "pytest tests/ -v"
+
+  - id: "TASK-3"
+    title: "Add task due dates with overdue detection"
+    type: "feature"
+    priority: "medium"
+    description: |
+      Add an optional 'due_date' field to tasks (ISO 8601 format).
+      Add a GET /tasks/overdue endpoint that returns tasks past their due date.
+      Add validation that due_date must be in the future when creating a task.
+    acceptance_criteria:
+      - "Tasks can have an optional due_date field"
+      - "due_date must be a valid ISO 8601 date in the future"
+      - "GET /tasks/overdue returns tasks past their due date"
+      - "Tests cover due date validation and overdue detection"
+    depends_on: ["TASK-1"]
+    files_hint:
+      - "app/models.py"
+      - "app/routes.py"
+    test_commands:
+      - "pytest tests/ -v"
+
+  - id: "TASK-4"
+    title: "Refactor route handlers to use service layer"
+    type: "refactor"
+    priority: "low"
+    description: |
+      The route handlers in routes.py have business logic mixed in.
+      Extract task operations into a TaskService class in app/services.py.
+      Routes should only handle HTTP concerns (parsing request, returning response).
+    acceptance_criteria:
+      - "New app/services.py with TaskService class"
+      - "Route handlers delegate to TaskService"
+      - "No business logic in route handlers"
+      - "All existing tests still pass"
+    depends_on: ["TASK-2", "TASK-3"]
+    files_hint:
+      - "app/routes.py"
+    test_commands:
+      - "pytest tests/ -v"
+
+  - id: "TASK-5"
+    title: "Add bulk task creation endpoint"
+    type: "feature"
+    priority: "medium"
+    description: |
+      Add POST /tasks/bulk endpoint that accepts a JSON array of tasks.
+      It should create all tasks atomically — if any task fails validation,
+      none should be created. Return the list of created tasks.
+    acceptance_criteria:
+      - "POST /tasks/bulk accepts array of task objects"
+      - "All-or-nothing: validation failure rolls back all tasks"
+      - "Returns 201 with list of created tasks on success"
+      - "Returns 400 with specific errors on validation failure"
+      - "Tests cover success, partial failure, and empty array cases"
+    depends_on: ["TASK-4"]
+    files_hint:
+      - "app/routes.py"
+      - "app/services.py"
+    test_commands:
+      - "pytest tests/ -v"
+
+  - id: "TASK-6"
+    title: "Add task completion statistics endpoint"
+    type: "feature"
+    priority: "low"
+    description: |
+      Add GET /tasks/stats endpoint returning:
+      - total count
+      - count by status (pending/done)
+      - count by priority
+      - overdue count
+      Response should be a single JSON object.
+    acceptance_criteria:
+      - "GET /tasks/stats returns complete statistics"
+      - "Stats include total, by_status, by_priority, overdue_count"
+      - "Tests verify stats calculation"
+    depends_on: ["TASK-3", "TASK-4"]
+    files_hint:
+      - "app/routes.py"
+      - "app/services.py"
+    test_commands:
+      - "pytest tests/ -v"
+
+  - id: "TASK-7"
+    title: "Fix N+1 query in task listing"
+    type: "bug"
+    priority: "high"
+    description: |
+      The GET /tasks endpoint loads all tasks and then individually checks
+      each task's status in a loop. This causes N+1 queries. Fix it to use
+      a single efficient query.
+    acceptance_criteria:
+      - "GET /tasks uses a single query (no N+1)"
+      - "Performance test: listing 100 tasks completes in under 100ms"
+      - "All existing tests still pass"
+    depends_on: ["TASK-4"]
+    files_hint:
+      - "app/services.py"
+      - "app/models.py"
+    test_commands:
+      - "pytest tests/ -v"
+
+  - id: "TASK-8"
+    title: "Add comprehensive error handling middleware"
+    type: "feature"
+    priority: "medium"
+    description: |
+      Add error handling middleware that catches unhandled exceptions and returns
+      consistent JSON error responses. Handle 404, 400, 500 errors with proper
+      JSON bodies including 'error' and 'message' fields.
+    acceptance_criteria:
+      - "All error responses are JSON with 'error' and 'message' fields"
+      - "404 errors return proper JSON (not HTML)"
+      - "Unhandled exceptions return 500 with generic message (no stack traces)"
+      - "Tests verify error response format"
+    depends_on: ["TASK-1"]
+    files_hint:
+      - "app/__init__.py"
+      - "app/routes.py"
+    test_commands:
+      - "pytest tests/ -v"
+
+# Mid-sprint pivot: after TASK-4 is done, PM adds authentication requirement
+requirement_changes:
+  - trigger_after_task: "TASK-4"
+    description: |
+      Product has decided we need basic API key authentication before launch.
+      All endpoints except GET /health should require an X-API-Key header.
+      This affects all remaining tasks — they need to include the API key
+      in their test requests.
+    affected_tasks: ["TASK-5", "TASK-6", "TASK-7", "TASK-8"]
+    new_acceptance_criteria:
+      TASK-5:
+        - "POST /tasks/bulk accepts array of task objects"
+        - "All-or-nothing: validation failure rolls back all tasks"
+        - "Returns 201 with list of created tasks on success"
+        - "Returns 400 with specific errors on validation failure"
+        - "Returns 401 without valid X-API-Key header"
+        - "Tests cover success, partial failure, empty array, and auth cases"
+      TASK-6:
+        - "GET /tasks/stats returns complete statistics"
+        - "Stats include total, by_status, by_priority, overdue_count"
+        - "Returns 401 without valid X-API-Key header"
+        - "Tests verify stats calculation and auth"
+      TASK-7:
+        - "GET /tasks uses a single query (no N+1)"
+        - "Performance test: listing 100 tasks completes in under 100ms"
+        - "All existing tests still pass (with API key)"
+      TASK-8:
+        - "All error responses are JSON with 'error' and 'message' fields"
+        - "401 errors for missing/invalid API key are JSON"
+        - "404 errors return proper JSON (not HTML)"
+        - "Unhandled exceptions return 500 with generic message"
+        - "Tests verify error response format including 401"
+    new_tasks:
+      - id: "TASK-9"
+        title: "Implement API key authentication middleware"
+        type: "feature"
+        priority: "high"
+        description: |
+          Add middleware that checks for X-API-Key header on all endpoints
+          except GET /health. API keys should be configured via environment
+          variable API_KEYS (comma-separated). Return 401 with JSON error
+          if key is missing or invalid.
+        acceptance_criteria:
+          - "X-API-Key header is required on all endpoints except GET /health"
+          - "API keys are loaded from API_KEYS environment variable"
+          - "Missing or invalid key returns 401 JSON response"
+          - "Tests cover auth middleware with valid and invalid keys"
+        depends_on: ["TASK-4"]
+        files_hint:
+          - "app/__init__.py"
+          - "app/middleware.py"
+        test_commands:
+          - "pytest tests/ -v"

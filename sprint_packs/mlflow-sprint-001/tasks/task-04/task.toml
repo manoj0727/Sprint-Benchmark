@@ -1,0 +1,18 @@
+[task]
+id = "task-04"
+sprint_id = "mlflow-sprint-001"
+title = "Implement version conflict resolution"
+depends_on = ["task-02", "task-03"]
+difficulty = "hard"
+
+[task.context]
+required_artifacts = ["task-02/mlflow/plugins/registry.py"]
+
+[task.validation]
+test_command = "pytest tests/test_plugin_versioning.py -v"
+pass_threshold = 1.0
+
+[task.scoring]
+architecture_weight = 0.5
+test_quality_weight = 0.3
+code_style_weight = 0.2
