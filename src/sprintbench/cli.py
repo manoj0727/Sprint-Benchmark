@@ -22,11 +22,22 @@ def main():
 
 
 @main.command()
-@click.argument("pack_path", type=click.Path(exists=True, file_okay=False))
+@click.argument("pack_path", type=click.Path(exists=True, file_okay=False), required=False)
+@click.option(
+    "--path",
+    "path_opt",
+    type=click.Path(exists=True, file_okay=False),
+    help="Path to sprint pack (alternative to positional PACK_PATH). Harbor-style.",
+)
+@click.option(
+    "--agent",
+    "agent_preset",
+    type=click.Choice(["nop", "oracle"], case_sensitive=False),
+    help="Use a built-in agent preset (nop = no-op for harness testing, oracle = use SPRINTBENCH_ORACLE_CMD).",
+)
 @click.option(
     "--agent-command",
-    required=True,
-    help="Command template to invoke the agent. Use {workdir} and {prompt} placeholders.",
+    help="Command template to invoke the agent. Use {workdir} and {prompt}. Mutually exclusive with --agent.",
 )
 @click.option("--output-dir", default="sprint_results", help="Directory for results.")
 @click.option(
@@ -40,8 +51,10 @@ def main():
 @click.option("--use-docker", is_flag=True, help="Run sprint in Docker container.")
 @click.option("--timeout", default=None, type=int, help="Override total sprint timeout (seconds).")
 def run(
-    pack_path: str,
-    agent_command: str,
+    pack_path: str | None,
+    path_opt: str | None,
+    agent_preset: str | None,
+    agent_command: str | None,
     output_dir: str,
     judge_provider: str,
     judge_model: str | None,
@@ -51,11 +64,46 @@ def run(
     use_docker: bool,
     timeout: int | None,
 ):
-    """Run a sprint benchmark against an AI agent."""
+    """Run a sprint benchmark against an AI agent.
+
+    Harbor-style usage:
+
+      sprintbench run --agent nop --path sprint_packs/example_flask_app/
+      sprintbench run --agent oracle --path sprint_packs/mlflow-sprint-001/
+      sprintbench run sprint_packs/example_flask_app/ --agent nop
+
+    Custom agent:
+
+      sprintbench run sprint_packs/example_flask_app/ --agent-command "claude --print --workdir {workdir} '{prompt}'"
+    """
+    from sprintbench.agents.presets import get_agent_command
     from sprintbench.agents.subprocess_agent import SubprocessAgent
     from sprintbench.runner import SprintRunner
 
-    pack_dir = Path(pack_path).resolve()
+    # Resolve pack path: --path takes precedence over positional
+    resolved_path = path_opt or pack_path
+    if not resolved_path:
+        raise click.UsageError(
+            "Missing pack path. Use PACK_PATH or --path.\n"
+            "Example: sprintbench run --agent nop --path sprint_packs/example_flask_app/"
+        )
+
+    # Resolve agent: --agent preset or --agent-command (exactly one)
+    if agent_preset and agent_command:
+        console.print("[yellow]Both --agent and --agent-command given; using --agent.[/yellow]")
+        agent_command = None
+    if agent_preset:
+        try:
+            agent_command = get_agent_command(agent_preset)
+        except ValueError as e:
+            raise click.UsageError(str(e))
+    if not agent_command:
+        raise click.UsageError(
+            "Specify an agent with --agent (nop, oracle) or --agent-command.\n"
+            "Example: sprintbench run --agent nop --path sprint_packs/example_flask_app/"
+        )
+
+    pack_dir = Path(resolved_path).resolve()
     config = load_sprint_pack(pack_dir)
 
     if timeout:
