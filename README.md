@@ -88,26 +88,31 @@ Earlier failures compound more. An agent that fails Task 2 and recovers late sco
 ```bash
 # Install
 pip install -e ".[dev]"
+# or: uv sync
 
 # List available sprint packs
 sprintbench list-packs sprint_packs/
 
-# Run a sprint with Claude Code
-sprintbench run sprint_packs/example_flask_app/ \
-  --agent-command "claude --print --workdir {workdir} '{prompt}'"
+# Harbor-style: run with built-in agent presets
+uv run sprintbench run --agent nop --path sprint_packs/example_flask_app/
+uv run sprintbench run --agent oracle --path sprint_packs/mlflow-sprint-001/
 
-# Run the MLflow pilot sprint
-sprintbench run sprint_packs/mlflow-sprint-001/ \
+# Or positional path
+uv run sprintbench run sprint_packs/example_flask_app/ --agent nop
+
+# Oracle agent: set your command via env (use {workdir} and {prompt})
+export SPRINTBENCH_ORACLE_CMD="claude --print --workdir {workdir} '{prompt}'"
+uv run sprintbench run --agent oracle --path sprint_packs/mlflow-sprint-001/
+
+# Custom agent (any CLI that accepts workdir + prompt)
+sprintbench run sprint_packs/example_flask_app/ \
   --agent-command "claude --print --workdir {workdir} '{prompt}'"
 
 # Run with Docker isolation
-sprintbench run sprint_packs/mlflow-sprint-001/ \
-  --agent-command "..." --use-docker
+sprintbench run sprint_packs/mlflow-sprint-001/ --agent nop --use-docker
 
-# Run with any CLI agent
-sprintbench run sprint_packs/example_flask_app/ \
-  --agent-command "aider --message '{prompt}'" \
-  --skip-review  # skip LLM-powered review to reduce cost
+# Skip review/quality/resilience for faster runs
+sprintbench run sprint_packs/example_flask_app/ --agent nop --skip-review --skip-quality --skip-resilience
 
 # View results
 sprintbench report sprint_results/sprint_flask-task-api_*.json
